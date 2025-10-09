@@ -2,59 +2,39 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import bcrypt from 'bcryptjs';
 import { signToken } from '@/lib/jwt';
+import { loginSchema } from '@/lib/validation';
+import { handleApiError, ApiError } from '@/lib/api-error';
 
 export async function POST(request: NextRequest) {
-  console.log('🔵 Login API called');
   try {
     const body = await request.json();
-    const { email, password } = body;
-    console.log('🔵 Received:', { email, passwordLength: password?.length });
 
-    // Validation
-    if (!email || !password) {
-      console.log('🔴 Validation failed');
-      return NextResponse.json(
-        { error: 'Email and password are required' },
-        { status: 400 }
-      );
-    }
+    // Validate input with Zod
+    const validatedData = loginSchema.parse(body);
+    const { email, password } = validatedData;
 
     // Find user by email
-    console.log('🔵 Finding user...');
     const user = await prisma.user.findUnique({
       where: { email },
     });
-    console.log('🔵 User found:', !!user);
 
     if (!user) {
-      console.log('🔴 User not found');
-      return NextResponse.json(
-        { error: 'Invalid credentials' },
-        { status: 401 }
-      );
+      throw new ApiError(401, 'Invalid credentials', 'INVALID_CREDENTIALS');
     }
 
     // Verify password
-    console.log('🔵 Verifying password...');
     const isPasswordValid = await bcrypt.compare(password, user.password);
-    console.log('🔵 Password valid:', isPasswordValid);
 
     if (!isPasswordValid) {
-      console.log('🔴 Invalid password');
-      return NextResponse.json(
-        { error: 'Invalid credentials' },
-        { status: 401 }
-      );
+      throw new ApiError(401, 'Invalid credentials', 'INVALID_CREDENTIALS');
     }
 
     // Create JWT token
-    console.log('🔵 Creating token...');
     const token = signToken({
       userId: user.id,
       email: user.email,
       username: user.username,
     });
-    console.log('🔵 Token created');
 
     // Create response
     const response = NextResponse.json(
@@ -78,13 +58,8 @@ export async function POST(request: NextRequest) {
       path: '/',
     });
 
-    console.log('✅ Login successful');
     return response;
   } catch (error) {
-    console.error('🔴 Login error:', error);
-    return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
-    );
+    return handleApiError(error);
   }
 }

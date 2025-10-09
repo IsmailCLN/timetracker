@@ -6,12 +6,9 @@ export async function middleware(request: NextRequest) {
   const token = request.cookies.get('token')?.value;
   const { pathname } = request.nextUrl;
 
-  console.log('🔷 Middleware:', pathname, '| Token:', token ? 'EXISTS' : 'MISSING');
-
   // Verify JWT token using Edge-compatible function
   const payload = token ? await verifyTokenEdge(token) : null;
   const isAuthenticated = payload !== null;
-  console.log('🔷 Authenticated:', isAuthenticated);
 
   // Login page special handling
   if (pathname === '/login') {

@@ -30,7 +30,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const checkAuth = async () => {
     try {
       const response = await fetch('/api/auth/me', {
-        credentials: 'include', // Important: include cookies
+        credentials: 'include',
       });
       if (response.ok) {
         const data = await response.json();
@@ -52,19 +52,37 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password }),
-        credentials: 'include', // Important: ensure cookies are sent/received
+        credentials: 'include',
       });
 
-      const data = await response.json();
+      // Check if response has content
+      const text = await response.text();
+      let data;
+
+      try {
+        data = text ? JSON.parse(text) : {};
+      } catch (parseError) {
+        console.error('Failed to parse response:', parseError, text);
+        return { success: false, error: 'Server returned invalid response' };
+      }
 
       if (response.ok) {
         setUser(data.user);
         return { success: true };
       } else {
+        // Handle validation errors
+        if (data.details && Array.isArray(data.details)) {
+          const errorMessages = data.details.map((detail: { field: string; message: string }) => detail.message).join(', ');
+          return { success: false, error: errorMessages };
+        }
         return { success: false, error: data.error || 'Login failed' };
       }
     } catch (error) {
-      return { success: false, error: 'Network error' };
+      console.error('Login error:', error);
+      if (error instanceof TypeError && error.message.includes('fetch')) {
+        return { success: false, error: 'Unable to connect to server' };
+      }
+      return { success: false, error: 'An unexpected error occurred' };
     }
   };
 

@@ -11,30 +11,24 @@ export default function LoginPage() {
   const { login } = useAuth();
 
   const handleSubmit = async (e: FormEvent) => {
-    console.log('🟢 Form submitted');
     e.preventDefault();
     setError('');
     setIsLoading(true);
 
     if (!email || !password) {
-      console.log('🔴 Validation failed');
       setError('Please enter email and password');
       setIsLoading(false);
       return;
     }
 
-    console.log('🟢 Calling login...');
     const result = await login(email, password);
-    console.log('🟢 Login result:', result);
 
     if (result.success) {
-      console.log('✅ Login successful, redirecting...');
-      // Small delay to ensure cookie is set
       setTimeout(() => {
         window.location.href = '/';
       }, 100);
     } else {
-      console.log('🔴 Login failed:', result.error);
+      console.error('Login failed:', result.error);
       setError(result.error || 'Login failed');
       setIsLoading(false);
     }

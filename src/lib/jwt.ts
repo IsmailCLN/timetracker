@@ -27,7 +27,7 @@ export async function verifyTokenEdge(token: string): Promise<JWTPayload | null>
     const { payload } = await jwtVerify(token, secret);
     return payload as JWTPayload;
   } catch (error) {
-    console.error('🔸 Token verification failed:', error);
+    console.error('Token verification failed (Edge):', error);
     return null;
   }
 }
@@ -38,7 +38,7 @@ export function verifyToken(token: string): JWTPayload | null {
     const decoded = jwt.verify(token, JWT_SECRET) as JWTPayload;
     return decoded;
   } catch (error) {
-    console.error('🔸 Token verification failed:', error);
+    console.error('Token verification failed:', error);
     return null;
   }
 }
